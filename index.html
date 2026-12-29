@@ -56,7 +56,7 @@ h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:ins
 <script>
 (async () => {
   const $ = s => document.querySelector(s), say = t => { $('#l').hidden = false; $('#f').hidden = true; $('#m').textContent = t; $('#b').style.display = 'none'; };
-  const WORD = {"n":600000,"salt":"7q/khuBgayzqc1ovWC8qcA==","iv":"2ciC2yIHd/mJ2NAi","data":"CM/g/P8CBx39ujwrTgen77GNLf6+te9m8eLazFGXmX8="};
+  const WORD = {"n":600000,"salt":"8VZyVfZdI1rO0+sP99i5qQ==","iv":"bDkXrNGg2qmqWzDn","data":"yQxkKI6x1qTcUI+ZgBBMFNemQfVqTXhievtRbk6AzfA="};
   /* A browser plays no sound before the first press on the page. Who typed the code word has pressed; who comes back has not, so the menu waits for one press: its music starts with it. */
   let pressed = false, onPress = null; for (const n of ['keyup', 'click']) addEventListener(n, () => { pressed = true; onPress?.(); }, true);
   /* Ctrl is her dodge and W walks: in a normal tab Ctrl + W closes the page before the game hears of it. Only full screen with the keys locked gives them to the game (Chrome, Edge), so the first press opens full screen. Esc stays the pause key, holding Esc leaves full screen, the next click goes back; SETTINGS > windowed = stays a window, then the browser asks before a running game closes. Never lock everything: Alt + Tab must stay the player's. */
@@ -64,10 +64,12 @@ h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:ins
   let want = true; try { want = localStorage.getItem('seoullo_windowed') !== '1'; } catch { /* no store */ }
   window.seoulloFull = async on => {
     want = !!on; try { localStorage.setItem('seoullo_windowed', on ? '0' : '1'); } catch { /* no store */ }
-    try { if (!on) { navigator.keyboard?.unlock?.(); if (document.fullscreenElement) await document.exitFullscreen(); return; } if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await navigator.keyboard?.lock?.(KEYS); } catch (e) { console.warn('full screen: ' + e); }
+    try { if (!on) { navigator.keyboard?.unlock?.(); if (document.fullscreenElement) await document.exitFullscreen(); return; } if (!document.fullscreenElement) await document.documentElement.requestFullscreen(KNOWS ? { navigationUI: 'hide', keyboardLock: 'browser' } : { navigationUI: 'hide' }); await navigator.keyboard?.lock?.(KEYS); } catch (e) { console.warn('full screen: ' + e); }
   };
-  /* Firefox has no key lock: in full screen it keeps Esc for itself, leaves full screen and the game never hears the key. So here the lost Esc is handed to the game (the menu closes or opens as always) and the next key or click brings full screen back. Firefox's own full screen (F11) keeps Esc for the page: then the page's full screen is never asked for. */
-  const LOCKS = !!navigator.keyboard?.lock, F11 = () => !LOCKS && !document.fullscreenElement && matchMedia('(display-mode: fullscreen)').matches;
+  /* Firefox 151 and newer: full screen can be asked for with keyboardLock 'browser': Esc and Ctrl + W then belong to the game, holding Esc leaves full screen. A browser that knows the option reads it, so a request that can only fail (an element outside the page) tells. */
+  const KNOWS = !navigator.keyboard?.lock && (() => { let k = false; try { document.createElement('i').requestFullscreen({ get keyboardLock() { k = true; return 'none'; } })?.catch?.(() => 0); } catch { /* no full screen here */ } return k; })();
+  /* An older Firefox has no key lock: in full screen it keeps Esc for itself, leaves full screen and the game never hears the key. So here the lost Esc is handed to the game (the menu closes or opens as always) and the next key or click brings full screen back. Firefox's own full screen (F11) keeps Esc for the page: then the page's full screen is never asked for. */
+  const LOCKS = !!navigator.keyboard?.lock, F11 = () => !LOCKS && !KNOWS && !document.fullscreenElement && matchMedia('(display-mode: fullscreen)').matches;
   /* QUIT: a page may not close a tab the player opened, so the game itself ends: full screen off, the game's frame and its music away, the first picture again. Where the browser allows it, the tab closes. */
   let cover = null; window.seoulloQuit = () => { want = false; navigator.keyboard?.unlock?.(); setTimeout(async () => {
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => 0); document.getElementById('g')?.remove(); window.close();
@@ -76,10 +78,12 @@ h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:ins
   window.seoulloAgain = () => { if (want && !document.fullscreenElement && !F11()) window.seoulloFull(true); };
   const inner = () => { let w = document.getElementById('g')?.contentWindow; try { w = w.document.getElementById('map')?.contentWindow || w; } catch { /* no game yet */ } return w; };
   let freed = 0, gone = false;
-  window.seoulloKey = (e, w) => { if (LOCKS || !gone || !e.isTrusted || e.repeat || e.code === 'Escape' || /^F\d+$/.test(e.code)) return; gone = false; window.seoulloAgain(); if (w.document.pointerLockElement || w.GAME?.input?.blocked?.() !== false) return; w.document.getElementById('c')?.requestPointerLock?.()?.catch?.(() => 0); };      // called by game.js before it takes the key
+  window.seoulloKey = (e, w) => {
+    if (KNOWS && e.code === 'Escape' && document.fullscreenElement) { e.preventDefault(); if (e.isTrusted && performance.now() - freed < 200) e.stopImmediatePropagation(); return; }      // the browser has just freed the mouse for this same Esc: the menu is open already
+    if (LOCKS || KNOWS || !gone || !e.isTrusted || e.repeat || e.code === 'Escape' || /^F\d+$/.test(e.code)) return; gone = false; window.seoulloAgain(); if (w.document.pointerLockElement || w.GAME?.input?.blocked?.() !== false) return; w.document.getElementById('c')?.requestPointerLock?.()?.catch?.(() => 0); };      // called by game.js before it takes the key
   const watched = new WeakSet(), watch = w => { if (!w || watched.has(w.document)) return; watched.add(w.document); w.document.addEventListener('pointerlockchange', () => { if (!w.document.pointerLockElement) freed = performance.now(); }); };
   if (!LOCKS) { setInterval(() => { try { watch(inner()); } catch { /* it loads */ } }, 1000); document.addEventListener('fullscreenchange', () => {
-    if (document.fullscreenElement || !want || !document.hasFocus()) return; const w = inner(); if (!w) return;
+    if (KNOWS || document.fullscreenElement || !want || !document.hasFocus()) return; const w = inner(); if (!w) return;
     setTimeout(() => { if (performance.now() - freed > 700) for (const t of ['keydown', 'keyup']) w.document.body.dispatchEvent(new w.KeyboardEvent(t, { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true })); }, 150);      // the mouse was caught: the game has already taken its loss as Esc
     gone = true; }); }
   addEventListener('beforeunload', e => { try { if (document.getElementById('g')?.contentDocument.getElementById('map')) { e.preventDefault(); e.returnValue = ''; } } catch { /* no game yet */ } });
@@ -152,7 +156,7 @@ h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:ins
     navigator.storage?.persist?.().catch(() => {});
     const f = document.createElement('iframe'); f.id = 'g'; f.allow = 'fullscreen *; gamepad *; autoplay *; cross-origin-isolated *'; f.allowFullscreen = true;
     const show = () => { cover = $('#w'); cover.remove(); f.style.visibility = ''; f.focus(); f.contentWindow.focus(); f.contentWindow.dispatchEvent(new f.contentWindow.Event('pointerdown')); };
-    f.onload = () => { f.onload = null; pressed = false; $('#b').style.display = 'none'; $('#m').textContent = LOCKS || F11() || !want ? 'CLICK OR PRESS ANY KEY' : 'CLICK OR PRESS ANY KEY \u00b7 F11 = FULL SCREEN'; $('#m').className = 'go'; $('#w').style.cursor = 'pointer'; onPress = () => { onPress = null; window.seoulloAgain(); show(); }; }; f.style.visibility = 'hidden'; f.src = 'play/~' + [...u.subarray(0, 6)].map(x => x.toString(16).padStart(2, '0')).join('') + '/index.html'; document.body.append(f);
+    f.onload = () => { f.onload = null; pressed = false; $('#b').style.display = 'none'; $('#m').textContent = LOCKS || KNOWS || F11() || !want ? 'CLICK OR PRESS ANY KEY' : 'CLICK OR PRESS ANY KEY \u00b7 F11 = FULL SCREEN'; $('#m').className = 'go'; $('#w').style.cursor = 'pointer'; onPress = () => { onPress = null; window.seoulloAgain(); show(); }; }; f.style.visibility = 'hidden'; f.src = 'play/~' + [...u.subarray(0, 6)].map(x => x.toString(16).padStart(2, '0')).join('') + '/index.html'; document.body.append(f);
     addEventListener('focus', () => { if (!document.getElementById('w')) f.contentWindow.focus(); });
   } catch (e) { console.warn(e); say('Could not download the game. Please reload the page.'); }
 })();
