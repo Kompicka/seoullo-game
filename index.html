@@ -40,6 +40,7 @@ body{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;le
 h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 #x{position:absolute;z-index:1;left:6.4%;width:40.6%;top:71.5%;font-size:calc(var(--u)*1.35)}
 #m{font-weight:700;letter-spacing:.2em;text-shadow:0 2px 8px #0b0d26}
+#m.go{font-size:1.5em;animation:go 1.4s ease-in-out infinite alternate}@keyframes go{to{opacity:.35}}@media (prefers-reduced-motion:reduce){#m.go{animation:none}}
 #b{width:70%;height:calc(var(--u)*.4);margin:calc(var(--u)*.9) auto 0;background:#f4f1ff33}
 #f label{display:block;margin-bottom:.5em;font-weight:700;letter-spacing:.3em;color:#3de3ff;text-shadow:0 2px 8px #0b0d26}
 #f .r{display:flex;justify-content:center;gap:.7em}
@@ -54,7 +55,9 @@ h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:ins
 <script>
 (async () => {
   const $ = s => document.querySelector(s), say = t => { $('#l').hidden = false; $('#f').hidden = true; $('#m').textContent = t; $('#b').style.display = 'none'; };
-  const WORD = {"n":600000,"salt":"4JNGPKbMau7/YpIIEdM8xQ==","iv":"7ofLLwoXJ+RpelgW","data":"nlusol2Z6i9CNQPrb1E2xuGUBA6y7kGd9eXHx1xIDCI="};
+  const WORD = {"n":600000,"salt":"nkMoYiBiMZQF/zBjOb3alg==","iv":"7IBAzLqzVKH7I63s","data":"ka97mZ8WIPt7MBO4bNhDftkkv4bhyXcO8xEgyc5Z9Jk="};
+  /* A browser plays no sound before the first press on the page. Who typed the code word has pressed; who comes back has not, so the menu waits for one press: its music starts with it. */
+  let pressed = false, onPress = null; for (const n of ['keyup', 'click']) addEventListener(n, () => { pressed = true; onPress?.(); }, true);
   /* An old link carries the key behind the # (#<key> or #<key>/<anything>). It is kept and taken out of the address bar before anything else happens. */
   const link = location.hash.slice(1).split('/')[0];
   addEventListener('hashchange', () => location.reload());
@@ -123,8 +126,9 @@ h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:ins
     if (!navigator.serviceWorker.controller) await new Promise(ok => { navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true }); setTimeout(ok, 3000); });
     navigator.storage?.persist?.().catch(() => {});
     const f = document.createElement('iframe'); f.id = 'g'; f.allow = 'fullscreen *; gamepad *; autoplay *; cross-origin-isolated *'; f.allowFullscreen = true;
-    f.onload = () => { $('#w').remove(); f.style.visibility = ''; f.focus(); f.contentWindow.focus(); }; f.style.visibility = 'hidden'; f.src = 'play/index.html'; document.body.append(f);
-    addEventListener('focus', () => f.contentWindow.focus());
+    const show = () => { $('#w').remove(); f.style.visibility = ''; f.focus(); f.contentWindow.focus(); f.contentWindow.dispatchEvent(new f.contentWindow.Event('pointerdown')); };
+    f.onload = () => { f.onload = null; if (pressed) return show(); $('#b').style.display = 'none'; $('#m').textContent = 'CLICK OR PRESS ANY KEY'; $('#m').className = 'go'; $('#w').style.cursor = 'pointer'; onPress = () => { onPress = null; show(); }; }; f.style.visibility = 'hidden'; f.src = 'play/index.html'; document.body.append(f);
+    addEventListener('focus', () => { if (!document.getElementById('w')) f.contentWindow.focus(); });
   } catch (e) { console.warn(e); say('Could not download the game. Please reload the page.'); }
 })();
 </script>
