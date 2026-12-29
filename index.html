@@ -56,7 +56,7 @@ h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:ins
 <script>
 (async () => {
   const $ = s => document.querySelector(s), say = t => { $('#l').hidden = false; $('#f').hidden = true; $('#m').textContent = t; $('#b').style.display = 'none'; };
-  const WORD = {"n":600000,"salt":"KroIqwuwsz+t0JAHXEfDvg==","iv":"8isqqmmr1Ekw5fFD","data":"f0EVd+pmHjy4LZZMC/7QcBN/ztlXB5ljiOaMYclnOC8="};
+  const WORD = {"n":600000,"salt":"ltl1sdxZp/D8eLpPneSrZw==","iv":"S13lGkPLOiRTGFbY","data":"iqbXYoi//kZJ2ucnn0+emtAU5grf/y2RqDpTpZCqp5s="};
   /* A browser plays no sound before the first press on the page. Who typed the code word has pressed; who comes back has not, so the menu waits for one press: its music starts with it. */
   let pressed = false, onPress = null; for (const n of ['keyup', 'click']) addEventListener(n, () => { pressed = true; onPress?.(); }, true);
   /* Ctrl is her dodge and W walks: in a normal tab Ctrl + W closes the page before the game hears of it. Only full screen with the keys locked gives them to the game (Chrome, Edge), so the first press opens full screen. Esc stays the pause key, holding Esc leaves full screen, the next click goes back; SETTINGS > windowed = stays a window, then the browser asks before a running game closes. Never lock everything: Alt + Tab must stay the player's. */
@@ -138,7 +138,7 @@ h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:ins
     });
     await put('key', k); await state.put(at('__list'), new Response(buf));
     const now = new Set(L.bundles.map(b => at('d/' + b[0] + '.bin')));
-    for (const q of await data.keys()) if (!now.has(q.url)) await data.delete(q);      // files of an older version
+    for (const q of await data.keys()) if (q.url.startsWith(at('d/')) && !now.has(q.url)) await data.delete(q);      // files of an older version of THIS link; the testers' stable link and the working link share one store
     const need = []; for (const i of L.first) { const p = at('d/' + L.bundles[i][0] + '.bin'); if (!await data.match(p)) need.push([p, L.bundles[i][1]]); }
     const total = need.reduce((a, n) => a + n[1], 0); let got = 0, next = 0;
     await Promise.all(Array.from({ length: 6 }, async () => {
