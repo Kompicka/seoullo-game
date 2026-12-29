@@ -29,7 +29,7 @@ function read() {
 }
 /* a new version was published while this page was open: the old bundle is gone, the new list says where the file is now */
 async function renew() {
-  const r = await fetch(HOME + 'd/list.bin', { cache: 'no-store' }); if (!r.ok) throw new Error('list ' + r.status);
+  const r = await fetch(HOME + 'd/list.bin?' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('list ' + r.status);
   await (await caches.open(STATE)).put(HOME + '__list', r); state = null;
 }
 async function bundle(S, i) {
@@ -58,7 +58,7 @@ async function file(path) {
   }
 }
 async function answer(req) {
-  let path = decodeURIComponent(new URL(req.url).pathname.slice(new URL(PLAY).pathname.length)); if (!path || path.endsWith('/')) path += 'index.html';
+  let path = decodeURIComponent(new URL(req.url).pathname.slice(new URL(PLAY).pathname.length)).replace(/^~[0-9a-f]+\//, ''); if (!path || path.endsWith('/')) path += 'index.html';
   let b;
   try { b = await file(path); } catch (e) { return new Response('not loaded: ' + e.message, { status: 503 }); }
   if (!b) return new Response('not here', { status: 404 });
