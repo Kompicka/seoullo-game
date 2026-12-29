@@ -55,9 +55,18 @@ h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:ins
 <script>
 (async () => {
   const $ = s => document.querySelector(s), say = t => { $('#l').hidden = false; $('#f').hidden = true; $('#m').textContent = t; $('#b').style.display = 'none'; };
-  const WORD = {"n":600000,"salt":"+4UngOIWjqGGk1eq5VfPxw==","iv":"u4X0BIRGlafekgK2","data":"QxqcmJFulXptmi4JZI05m0XvbFitrtL9Wlzwg2Hs1v4="};
+  const WORD = {"n":600000,"salt":"ru6+9UzMvF2rFCBhsNa95g==","iv":"3GnDUjuimmB0CqxZ","data":"N0S1DT/xVWnyi100bkQ0LOcqMclpHR6W/KdbAPhK9fk="};
   /* A browser plays no sound before the first press on the page. Who typed the code word has pressed; who comes back has not, so the menu waits for one press: its music starts with it. */
   let pressed = false, onPress = null; for (const n of ['keyup', 'click']) addEventListener(n, () => { pressed = true; onPress?.(); }, true);
+  /* Ctrl is her dodge and W walks: in a normal tab Ctrl + W closes the page before the game hears of it. Only full screen with the keys locked gives them to the game (Chrome, Edge), so the first press opens full screen. Esc stays the pause key, holding Esc leaves full screen, the next click goes back; SETTINGS > windowed = stays a window, then the browser asks before a running game closes. Never lock everything: Alt + Tab must stay the player's. */
+  const KEYS = ['Escape', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyF', 'KeyG', 'KeyI', 'KeyJ', 'KeyM', 'KeyN', 'KeyO', 'KeyP', 'KeyQ', 'KeyR', 'KeyT', 'KeyU', 'KeyC', 'KeyH', 'KeyL', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'F1', 'F5'];
+  let want = true; try { want = localStorage.getItem('seoullo_windowed') !== '1'; } catch { /* no store */ }
+  window.seoulloFull = async on => {
+    want = !!on; try { localStorage.setItem('seoullo_windowed', on ? '0' : '1'); } catch { /* no store */ }
+    try { if (!on) { navigator.keyboard?.unlock?.(); if (document.fullscreenElement) await document.exitFullscreen(); return; } if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await navigator.keyboard?.lock?.(KEYS); } catch (e) { console.warn('full screen: ' + e); }
+  };
+  window.seoulloAgain = () => { if (want && !document.fullscreenElement) window.seoulloFull(true); };
+  addEventListener('beforeunload', e => { try { if (document.getElementById('g')?.contentDocument.getElementById('map')) { e.preventDefault(); e.returnValue = ''; } } catch { /* no game yet */ } });
   /* An old link carries the key behind the # (#<key> or #<key>/<anything>). It is kept and taken out of the address bar before anything else happens. */
   const link = location.hash.slice(1).split('/')[0];
   addEventListener('hashchange', () => location.reload());
@@ -127,7 +136,7 @@ h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:ins
     navigator.storage?.persist?.().catch(() => {});
     const f = document.createElement('iframe'); f.id = 'g'; f.allow = 'fullscreen *; gamepad *; autoplay *; cross-origin-isolated *'; f.allowFullscreen = true;
     const show = () => { $('#w').remove(); f.style.visibility = ''; f.focus(); f.contentWindow.focus(); f.contentWindow.dispatchEvent(new f.contentWindow.Event('pointerdown')); };
-    f.onload = () => { f.onload = null; if (pressed) return show(); $('#b').style.display = 'none'; $('#m').textContent = 'CLICK OR PRESS ANY KEY'; $('#m').className = 'go'; $('#w').style.cursor = 'pointer'; onPress = () => { onPress = null; show(); }; }; f.style.visibility = 'hidden'; f.src = 'play/index.html'; document.body.append(f);
+    f.onload = () => { f.onload = null; pressed = false; $('#b').style.display = 'none'; $('#m').textContent = 'CLICK OR PRESS ANY KEY'; $('#m').className = 'go'; $('#w').style.cursor = 'pointer'; onPress = () => { onPress = null; window.seoulloAgain(); show(); }; }; f.style.visibility = 'hidden'; f.src = 'play/index.html'; document.body.append(f);
     addEventListener('focus', () => { if (!document.getElementById('w')) f.contentWindow.focus(); });
   } catch (e) { console.warn(e); say('Could not download the game. Please reload the page.'); }
 })();
