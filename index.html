@@ -55,7 +55,7 @@ h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:ins
 <script>
 (async () => {
   const $ = s => document.querySelector(s), say = t => { $('#l').hidden = false; $('#f').hidden = true; $('#m').textContent = t; $('#b').style.display = 'none'; };
-  const WORD = {"n":600000,"salt":"nkMoYiBiMZQF/zBjOb3alg==","iv":"7IBAzLqzVKH7I63s","data":"ka97mZ8WIPt7MBO4bNhDftkkv4bhyXcO8xEgyc5Z9Jk="};
+  const WORD = {"n":600000,"salt":"+4UngOIWjqGGk1eq5VfPxw==","iv":"u4X0BIRGlafekgK2","data":"QxqcmJFulXptmi4JZI05m0XvbFitrtL9Wlzwg2Hs1v4="};
   /* A browser plays no sound before the first press on the page. Who typed the code word has pressed; who comes back has not, so the menu waits for one press: its music starts with it. */
   let pressed = false, onPress = null; for (const n of ['keyup', 'click']) addEventListener(n, () => { pressed = true; onPress?.(); }, true);
   /* An old link carries the key behind the # (#<key> or #<key>/<anything>). It is kept and taken out of the address bar before anything else happens. */
